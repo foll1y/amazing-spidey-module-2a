@@ -1,0 +1,2097 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Amazing Spidey — Module 2a Action Game</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1020;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+    .font-comic {
+      font-family: 'Bangers', 'Inter', sans-serif;
+      letter-spacing: 0.06em;
+    }
+    .comic-border {
+      border: 3px solid #0f172a;
+      box-shadow: 4px 4px 0px #0f172a;
+    }
+    .comic-btn {
+      border: 2.5px solid #0f172a;
+      box-shadow: 3px 3px 0px #0f172a;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .comic-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #0f172a;
+    }
+    .halftone-bg {
+      background-image: radial-gradient(rgba(255,255,255,0.06) 1.5px, transparent 1.5px);
+      background-size: 14px 14px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .touch-pad-btn {
+      background: rgba(15, 23, 42, 0.72);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(4px);
+      touch-action: none;
+    }
+    .touch-pad-btn:active, .touch-pad-btn.active {
+      background: rgba(239, 68, 68, 0.85);
+      border-color: #fde047;
+      transform: scale(0.95);
+    }
+    /* Custom thin scrollbar for modals */
+    .thin-scroll::-webkit-scrollbar { width: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,0.4); }
+    .thin-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.5); border-radius: 999px; }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-slate-950 overflow-hidden">
+
+  <!-- TOP HUD -->
+  <header class="flex items-center justify-between px-3 py-1.5 bg-slate-900/95 border-b-2 border-slate-800 z-20 shrink-0 gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-red-600 border-2 border-slate-950 flex items-center justify-center shrink-0 shadow">
+        <svg viewBox="0 0 32 32" class="w-6 h-6">
+          <circle cx="16" cy="16" r="13" fill="#dc2626" stroke="#0f172a" stroke-width="2"/>
+          <path d="M6 12 Q11 16 14 14 Q11 19 6 18 Z" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+          <path d="M26 12 Q21 16 18 14 Q21 19 26 18 Z" fill="#fff" stroke="#0f172a" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="font-comic text-lg sm:text-xl leading-none text-yellow-400 tracking-wider truncate">AMAZING SPIDEY</div>
+        <div id="hud-level-name" class="text-[11px] text-slate-300 font-semibold truncate">Уровень 1: World Signals</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+      <div id="hud-hearts" class="flex items-center gap-0.5 text-base sm:text-lg" aria-label="Жизни">❤️❤️❤️❤️❤️</div>
+      <div class="hidden sm:flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+        <span class="text-xs text-slate-400">Миссия:</span>
+        <span id="hud-progress" class="text-xs font-extrabold text-cyan-300">0 / 5</span>
+      </div>
+      <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700">
+        <span class="text-xs text-slate-400">Очки:</span>
+        <span id="hud-score" class="text-xs sm:text-sm font-extrabold text-yellow-300">0</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-ref" type="button" title="Справочник 2a" class="comic-btn bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">
+        📖 <span class="hidden md:inline">Справочник</span>
+      </button>
+      <button id="btn-mute" type="button" title="Звук" class="comic-btn bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">
+        🔊
+      </button>
+      <button id="btn-pause" type="button" title="Пауза / Меню" class="comic-btn bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold px-2.5 py-1.5 rounded-lg">
+        ⏸
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN GAME STAGE -->
+  <main id="stage-wrap" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Mobile mission progress pill -->
+    <div class="sm:hidden absolute top-2 left-2 z-10 bg-slate-900/80 border border-slate-700 px-2.5 py-1 rounded-full text-xs font-bold text-cyan-300 pointer-events-none">
+      Цель: <span id="hud-progress-mobile">0 / 5</span>
+    </div>
+
+    <!-- Boss HP Bar (shown only on Level 4) -->
+    <div id="boss-hud" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 w-[86%] max-w-md bg-slate-900/90 border-2 border-emerald-500 rounded-xl px-3 py-1.5 shadow-lg pointer-events-none">
+      <div class="flex items-center justify-between text-xs font-extrabold mb-1">
+        <span class="text-emerald-400 tracking-wide">🎃 THE GREEN GOBLIN</span>
+        <span id="boss-hp-text" class="text-amber-300">5 / 5 HP</span>
+      </div>
+      <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+        <div id="boss-hp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-300" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <!-- In-game floating toast -->
+    <div id="game-toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-20 bg-yellow-400 text-slate-950 font-comic text-xl px-4 py-1 rounded-lg comic-border pointer-events-none">
+      THWIP!
+    </div>
+
+    <!-- ON-SCREEN TOUCH / MOUSE CONTROLS -->
+    <div id="touch-controls" class="absolute inset-x-0 bottom-3 px-3 sm:px-5 flex items-end justify-between pointer-events-none z-10">
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button id="ctrl-left" type="button" class="touch-pad-btn w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white shadow-lg" aria-label="Влево">◀</button>
+        <button id="ctrl-right" type="button" class="touch-pad-btn w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-xl font-bold text-white shadow-lg" aria-label="Вправо">▶</button>
+      </div>
+      <div class="hidden md:block text-[11px] text-slate-300/80 bg-slate-900/70 px-3 py-1 rounded-full border border-slate-700/70 pointer-events-none">
+        <b>A/D</b> или <b>←/→</b> — бег &nbsp;•&nbsp; <b>W / ↑ / Space</b> — прыжок & лазание по стенам &nbsp;•&nbsp; <b>E / Shift / Клик</b> — паутина!
+      </div>
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button id="ctrl-web" type="button" class="touch-pad-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white shadow-lg border-red-400" aria-label="Паутина">
+          <span class="text-lg leading-none">🕸️</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-tight">Web</span>
+        </button>
+        <button id="ctrl-jump" type="button" class="touch-pad-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full flex flex-col items-center justify-center text-white shadow-lg border-cyan-400" aria-label="Прыжок">
+          <span class="text-lg leading-none">⬆️</span>
+          <span class="text-[10px] font-extrabold uppercase tracking-tight">Jump</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== TITLE / MENU OVERLAY ==================== -->
+    <div id="overlay-menu" class="absolute inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-slate-950/88 backdrop-blur-sm halftone-bg">
+      <div class="w-full max-w-2xl max-h-full overflow-y-auto thin-scroll bg-slate-900 rounded-2xl comic-border p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row items-center gap-4 mb-5">
+          <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-red-600 to-red-700 comic-border flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 64 64" class="w-16 h-16">
+              <circle cx="32" cy="32" r="27" fill="#dc2626" stroke="#0f172a" stroke-width="3"/>
+              <path d="M32 5 L32 59 M5 32 L59 32 M13 13 L51 51 M51 13 L13 51" stroke="#0f172a" stroke-width="1.4" opacity="0.45"/>
+              <path d="M12 24 Q22 30 28 27 Q23 39 12 36 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+              <path d="M52 24 Q42 30 36 27 Q41 39 52 36 Z" fill="#ffffff" stroke="#0f172a" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <div class="text-center sm:text-left">
+            <div class="inline-block bg-yellow-400 text-slate-950 text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full mb-1">Spotlight 5 • Module 2a</div>
+            <h1 class="font-comic text-4xl sm:text-5xl text-white leading-none tracking-wider drop-shadow">
+              AMAZING <span class="text-red-500">SPIDEY!</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              Прыгай по крышам Нью-Йорка, карабкайся по стенам, стреляй паутиной в дронов и победи Зелёного Гоблина, используя английский из урока!
+            </p>
+          </div>
+        </div>
+
+        <!-- Level Selector -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5" id="level-cards">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-800">
+          <div class="text-xs text-slate-400">
+            Управление: <span class="text-slate-200 font-semibold">WASD / Стрелки</span>, <span class="text-slate-200 font-semibold">Space</span> — прыжок, <span class="text-slate-200 font-semibold">E / Клик</span> — паутина.
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="menu-btn-ref" type="button" class="comic-btn bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold px-4 py-2 rounded-xl">
+              📖 Справочник 2a
+            </button>
+            <button id="menu-btn-play" type="button" class="comic-btn bg-red-600 hover:bg-red-500 text-white font-comic text-2xl px-6 py-1.5 rounded-xl tracking-wider">
+              ИГРАТЬ! ▶
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CHALLENGE / ENCOUNTER MODAL ==================== -->
+    <div id="overlay-quiz" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-xs">
+      <div class="w-full max-w-lg max-h-full overflow-y-auto thin-scroll bg-slate-900 rounded-2xl comic-border p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span id="quiz-badge" class="inline-flex items-center gap-1.5 bg-red-600 text-white text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg border-2 border-slate-950">
+            🕸️ WEB-STRIKE!
+          </span>
+          <span id="quiz-topic" class="text-xs font-bold text-cyan-300">Countries & Nationalities</span>
+        </div>
+
+        <!-- Optional visual hint card (e.g., bag contents or character badge) -->
+        <div id="quiz-context" class="hidden mb-3 p-2.5 rounded-xl bg-slate-800/90 border border-slate-700 text-xs text-slate-200"></div>
+
+        <!-- Collapsible Reading Text inside Quiz (for Level 2 & Reading Boss questions) -->
+        <div id="quiz-reading-box" class="hidden mb-3 p-3 rounded-xl bg-amber-950/35 border border-amber-500/50 text-xs leading-relaxed text-slate-100">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-comic text-base text-yellow-400 tracking-wider">📰 Amazing SPIDEY! <span class="font-sans text-[10px] text-slate-400">by Ann Smith</span></span>
+            <button id="quiz-reading-listen" type="button" class="text-[11px] font-bold text-cyan-300 hover:text-cyan-200">🔊 Слушать</button>
+          </div>
+          <p>Peter Parker is a <b class="text-yellow-300">quiet</b> teenager. He lives in a small house in New York City with his Aunt Mary. Peter hasn't got many friends. His best friend, Mary Jane, lives <b class="text-yellow-300">next door</b>. One day, a spider <b class="text-yellow-300">bites</b> Peter in a science lab. Now he's got special <b class="text-yellow-300">powers</b>! He is <b class="text-yellow-300">strong</b> and <b class="text-yellow-300">fast</b> and he can <b class="text-yellow-300">climb</b> walls, just like a spider! People love him, but his <b class="text-yellow-300">enemy</b>, the evil Green Goblin, is after him. Can Spider-Man stop him? <b class="text-yellow-300">Watch</b> this brilliant film to find out!</p>
+        </div>
+
+        <h2 id="quiz-question" class="text-base sm:text-lg font-extrabold text-white leading-snug mb-3"></h2>
+
+        <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3"></div>
+
+        <div id="quiz-feedback" class="hidden rounded-xl p-3 text-sm font-semibold mb-3 border-2"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <button id="quiz-btn-hint" type="button" class="text-xs font-bold text-cyan-400 hover:text-cyan-300 underline">
+              💡 Подсказка
+            </button>
+            <button id="quiz-btn-reading" type="button" class="hidden text-xs font-bold text-yellow-300 hover:text-yellow-200 underline">
+              📰 Показать текст
+            </button>
+          </div>
+          <button id="quiz-btn-continue" type="button" class="hidden comic-btn bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-sm px-5 py-2 rounded-xl">
+            Вперёд! ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== LEVEL COMPLETE / GAME OVER OVERLAY ==================== -->
+    <div id="overlay-result" class="hidden absolute inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+      <div class="w-full max-w-md bg-slate-900 rounded-2xl comic-border p-6 text-center">
+        <div id="res-icon" class="text-5xl mb-2">🕸️</div>
+        <h2 id="res-title" class="font-comic text-4xl text-yellow-400 tracking-wider mb-1">LEVEL COMPLETE!</h2>
+        <p id="res-subtitle" class="text-sm text-slate-300 mb-4"></p>
+
+        <div class="grid grid-cols-3 gap-2 mb-5">
+          <div class="bg-slate-800 rounded-xl p-2.5 border border-slate-700">
+            <div class="text-[11px] text-slate-400">Очки</div>
+            <div id="res-score" class="text-lg font-extrabold text-yellow-300">0</div>
+          </div>
+          <div class="bg-slate-800 rounded-xl p-2.5 border border-slate-700">
+            <div class="text-[11px] text-slate-400">Точность</div>
+            <div id="res-acc" class="text-lg font-extrabold text-emerald-400">100%</div>
+          </div>
+          <div class="bg-slate-800 rounded-xl p-2.5 border border-slate-700">
+            <div class="text-[11px] text-slate-400">Ранг</div>
+            <div id="res-rank" class="text-lg font-extrabold text-cyan-300">S</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2.5">
+          <button id="res-btn-menu" type="button" class="comic-btn bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm px-4 py-2.5 rounded-xl">
+            Меню
+          </button>
+          <button id="res-btn-next" type="button" class="comic-btn bg-red-600 hover:bg-red-500 text-white font-comic text-2xl px-6 py-1.5 rounded-xl tracking-wider">
+            ДАЛЬШЕ ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== READING BRIEFING MODAL (LEVEL 2) ==================== -->
+    <div id="overlay-reading" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-slate-950/90 backdrop-blur-sm halftone-bg">
+      <div class="w-full max-w-2xl max-h-full overflow-y-auto thin-scroll bg-slate-900 rounded-2xl comic-border p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="bg-red-600 text-white text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg border-2 border-slate-950">📰 READING • УРОВЕНЬ 2</span>
+            <span class="text-xs text-slate-400 font-semibold">Прочитай текст перед миссией!</span>
+          </div>
+          <button id="reading-btn-listen" type="button" class="comic-btn bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">
+            🔊 Прослушать текст
+          </button>
+        </div>
+
+        <div class="bg-slate-800/90 border-2 border-slate-700 rounded-xl p-4 mb-3">
+          <div class="flex items-baseline justify-between gap-2 mb-2 border-b border-slate-700 pb-2">
+            <h2 class="font-comic text-3xl text-red-400 tracking-wider leading-none">Amazing SPIDEY!</h2>
+            <span class="text-xs text-yellow-400 font-semibold">by Ann Smith ★★★★★</span>
+          </div>
+          <p id="reading-story-text" class="text-sm sm:text-base leading-relaxed text-slate-100">
+            Peter Parker is a <button type="button" data-word="quiet" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">quiet</button> teenager. He lives in a small house in New York City with his Aunt Mary. Peter hasn't got many friends. His best friend, Mary Jane, lives <button type="button" data-word="next door" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">next door</button>. One day, a spider <button type="button" data-word="bites" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">bites</button> Peter in a science lab. Now he's got special <button type="button" data-word="powers" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">powers</button>! He is <button type="button" data-word="strong" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">strong</button> and <button type="button" data-word="fast" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">fast</button> and he can <button type="button" data-word="climb" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">climb</button> walls, just like a spider! People love him, but his <button type="button" data-word="enemy" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">enemy</button>, the evil Green Goblin, is after him. Can Spider-Man stop him? <button type="button" data-word="watch" class="reading-word inline px-1.5 py-0.5 rounded bg-yellow-400/20 text-yellow-300 font-bold border border-yellow-400/40 hover:bg-yellow-400/35">Watch</button> this brilliant film to find out!
+          </p>
+        </div>
+
+        <div id="reading-word-gloss" class="mb-4 px-3 py-2 rounded-xl bg-slate-800/70 border border-cyan-500/40 text-xs sm:text-sm text-cyan-200">
+          👆 Нажми на любое выделенное жёлтым слово в тексте, чтобы увидеть его перевод!
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs text-slate-400">Текст также можно открыть во время любого вопроса на уровне!</span>
+          <button id="reading-btn-start" type="button" class="comic-btn bg-red-600 hover:bg-red-500 text-white font-comic text-2xl px-6 py-1.5 rounded-xl tracking-wider">
+            НАЧАТЬ МИССИЮ! ▶
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== REFERENCE MODAL (СПРАВОЧНИК 2a) ==================== -->
+    <div id="overlay-ref" class="hidden absolute inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/88 backdrop-blur-sm">
+      <div class="w-full max-w-2xl max-h-full flex flex-col bg-slate-900 rounded-2xl comic-border overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-3 bg-slate-800 border-b border-slate-700">
+          <h2 class="font-comic text-2xl text-yellow-400 tracking-wider">📖 СПРАВОЧНИК: MODULE 2a</h2>
+          <button id="ref-btn-close" type="button" class="comic-btn bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg">
+            ✕ Закрыть
+          </button>
+        </div>
+        <div class="flex gap-1.5 px-4 pt-3 pb-2 bg-slate-900 border-b border-slate-800 overflow-x-auto shrink-0">
+          <button data-reftab="countries" type="button" class="ref-tab comic-btn bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">🌍 Countries</button>
+          <button data-reftab="spidey" type="button" class="ref-tab comic-btn bg-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">🕷️ Amazing Spidey</button>
+          <button data-reftab="grammar" type="button" class="ref-tab comic-btn bg-slate-700 text-slate-200 text-xs font-bold px-3 py-1.5 rounded-lg shrink-0">🎒 have got & Bags</button>
+        </div>
+        <div id="ref-body" class="p-4 overflow-y-auto thin-scroll text-sm text-slate-200 space-y-3"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. SOUND ENGINE (Web Audio API — zero external sound files)
+       ========================================================================= */
+    const Sound = {
+      ctx: null,
+      muted: false,
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      play(type) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'jump') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(540, now + 0.14);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.16);
+        } else if (type === 'web') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(260, now + 0.11);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now); osc.stop(now + 0.13);
+        } else if (type === 'orb') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(990, now + 0.06);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.17);
+        } else if (type === 'correct') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now); osc.stop(now + 0.34);
+        } else if (type === 'wrong' || type === 'hurt') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(100, now + 0.22);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.start(now); osc.stop(now + 0.26);
+        } else if (type === 'bossHit') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.25);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.29);
+        } else if (type === 'win') {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => {
+            const o = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(n, now + i * 0.1);
+            g.gain.setValueAtTime(0.15, now + i * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.25);
+            o.connect(g); g.connect(this.ctx.destination);
+            o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.26);
+          });
+        }
+      }
+    };
+
+    /* =========================================================================
+       2. CURRICULUM DATA (100% grounded in Spotlight 5 Module 2a pp. 36–37)
+       ========================================================================= */
+    const LEVELS = [
+      {
+        id: 0,
+        title: 'Уровень 1: World Signals',
+        shortTitle: 'World Signals',
+        subtitle: 'Страны, национальности и герои мира (стр. 36)',
+        badge: '🌍 Countries & Nationalities',
+        skyTop: '#0f172a',
+        skyBot: '#3b1d5a',
+        buildingColor: '#1e1b4b',
+        accent: '#38bdf8',
+        worldWidth: 2500,
+        isBoss: false,
+        questions: [
+          {
+            topic: 'Countries & Nationalities',
+            q: 'Where is Avril Lavigne from? She is from Canada. She is ...',
+            options: ['Canadian', 'American', 'British', 'French'],
+            answer: 0,
+            hint: 'Canada + суффикс -ian = Canadian (стр. 36).',
+            context: '🎸 Персонаж с карты (стр. 36): Avril Lavigne — Canada 🇨🇦'
+          },
+          {
+            topic: 'Countries & Nationalities',
+            q: 'Batman is from the USA. What is his nationality?',
+            options: ['British', 'American', 'Australian', 'New Zealander'],
+            answer: 1,
+            hint: 'the USA → American (суффикс -an).',
+            context: '🦇 Персонаж с карты (стр. 36): Batman — the USA 🇺🇸'
+          },
+          {
+            topic: 'Countries & Nationalities',
+            q: 'Asterix is from France. He is ...',
+            options: ['Japanese', 'Russian', 'French', 'Canadian'],
+            answer: 2,
+            hint: 'France → French (группа "other", исключение!).',
+            context: '⚔️ Персонаж с карты (стр. 36): Asterix — France 🇫🇷'
+          },
+          {
+            topic: 'Countries & Nationalities',
+            q: 'Emma Watson is from the UK. She is ...',
+            options: ['British', 'American', 'Australian', 'Japanese'],
+            answer: 0,
+            hint: 'the UK → British (суффикс -ish).',
+            context: '✨ Персонаж с карты (стр. 36): Emma Watson — the UK 🇬🇧'
+          },
+          {
+            topic: 'Word Formation',
+            q: 'Yu-Gi-Oh is from Japan. Which suffix forms his nationality (Japan → Japanese)?',
+            options: ['-an', '-ish', '-ese', '-er'],
+            answer: 2,
+            hint: 'Japan + -ese = Japanese. Также обрати внимание: New Zealand → New Zealander (-er).',
+            context: '🃏 Персонаж с карты (стр. 36): Yu-Gi-Oh — Japan 🇯🇵'
+          },
+          {
+            topic: 'Countries & Nationalities',
+            q: 'Match the country to the nationality: New Zealand → ...',
+            options: ['New Zealandish', 'New Zealander', 'New Zealandese', 'New Zealandian'],
+            answer: 1,
+            hint: 'New Zealand → New Zealander (суффикс -er).',
+            context: '🗺️ Таблица Countries & Nationalities (стр. 36)'
+          }
+        ]
+      },
+      {
+        id: 1,
+        title: 'Уровень 2: Amazing Spidey!',
+        shortTitle: 'Amazing Spidey',
+        subtitle: 'История Питера Паркера и новые слова (стр. 37)',
+        badge: '🕷️ Reading & Vocabulary',
+        skyTop: '#0c192c',
+        skyBot: '#1e3a5f',
+        buildingColor: '#172554',
+        accent: '#ef4444',
+        worldWidth: 2600,
+        isBoss: false,
+        questions: [
+          {
+            topic: 'Amazing Spidey! (Reading)',
+            q: 'Where is Spider-Man (Peter Parker) from? He lives with his Aunt Mary in ...',
+            options: ['London', 'New York City', 'Tokyo', 'Paris'],
+            answer: 1,
+            hint: 'Из текста: "He lives in a small house in New York City with his Aunt Mary."',
+            context: '📰 Текст "Amazing SPIDEY!" by Ann Smith'
+          },
+          {
+            topic: 'Amazing Spidey! (Reading)',
+            q: 'Who is Peter Parker\'s best friend who lives "next door"?',
+            options: ['Aunt Mary', 'Avril Lavigne', 'Mary Jane', 'Emma Watson'],
+            answer: 2,
+            hint: 'Из текста: "His best friend, Mary Jane, lives next door." (next door = по соседству).',
+            context: '🏠 Слова из текста: next door = по соседству'
+          },
+          {
+            topic: 'Bold Vocabulary',
+            q: 'One day, a spider _____ Peter in a science lab. Now he\'s got special powers!',
+            options: ['climbs', 'watches', 'bites', 'speaks'],
+            answer: 2,
+            hint: 'bites = кусает! "One day, a spider bites Peter in a science lab."',
+            context: '🧪 Сцена в научной лаборатории (science lab)'
+          },
+          {
+            topic: 'Amazing Spidey! (Reading)',
+            q: 'What can Spider-Man do? He is strong and fast, and he can ...',
+            options: ['climb walls', 'drive a glider', 'speak French', 'fly to Japan'],
+            answer: 0,
+            hint: 'Из текста: "He is strong and fast and he can climb walls, just like a spider!"',
+            context: '🧗‍♂️ Суперспособности Человека-паука (powers)'
+          },
+          {
+            topic: 'Bold Vocabulary',
+            q: 'Who is against Spider-Man? His _____, the evil Green Goblin, is after him!',
+            options: ['friend', 'enemy', 'teenager', 'neighbour'],
+            answer: 1,
+            hint: 'enemy = враг! "People love him, but his enemy, the evil Green Goblin, is after him."',
+            context: '🎃 Вопрос 4 из учебника: Who is against him?'
+          }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Уровень 3: School Bag Rescue',
+        shortTitle: 'Have Got & Bags',
+        subtitle: 'Грамматика have got / has got и рюкзаки Джейн и Джона (стр. 37)',
+        badge: '🎒 Grammar: have got',
+        skyTop: '#17153b',
+        skyBot: '#433d8b',
+        buildingColor: '#1e1b4b',
+        accent: '#f59e0b',
+        worldWidth: 2600,
+        isBoss: false,
+        questions: [
+          {
+            topic: 'Grammar: have got',
+            q: 'Peter _____ got many friends, but he _____ got special powers!',
+            options: ["hasn't / has", "haven't / have", "has / hasn't", "have / haven't"],
+            answer: 0,
+            hint: 'С he/she/it используем has got / hasn\'t got. Из текста: "Peter hasn\'t got many friends. Now he\'s got special powers!"',
+            context: '📘 Таблица Grammar: he/she/it → has got / hasn\'t got'
+          },
+          {
+            topic: 'School Bags (Ex. 8)',
+            q: 'Has Jane got a ruler in her school bag?',
+            options: ['Yes, she has.', "No, she hasn't.", 'Yes, she have.', "No, she haven't."],
+            answer: 1,
+            hint: 'Линейка (ruler) есть только у Джона! У Джейн: rubber, pen, sharpener, atlas (+ общие: book, pencil, pencil case).',
+            context: '🎒 Jane: rubber, pen, sharpener, atlas | Both: book, pencil, pencil case | John: ruler, notebook, notepad'
+          },
+          {
+            topic: 'School Bags (Ex. 8)',
+            q: 'Has John got a notebook and a notepad in his school bag?',
+            options: ['Yes, he has.', "No, he hasn't.", 'Yes, he have.', "No, he haven't."],
+            answer: 0,
+            hint: 'У Джона в рюкзаке есть ruler, notebook, notepad (а также book, pencil, pencil case).',
+            context: '🎒 Jane: rubber, pen, sharpener, atlas | Both: book, pencil, pencil case | John: ruler, notebook, notepad'
+          },
+          {
+            topic: 'School Bags (Ex. 8)',
+            q: '_____ Jane and John both got a pencil case and a book?',
+            options: ['Has / Yes, they has.', 'Have / Yes, they have.', 'Have / No, they haven\'t.', 'Has / No, they hasn\'t.'],
+            answer: 1,
+            hint: 'Jane and John = they → Have they got...? Yes, they have. (book, pencil, pencil case — в общей зоне!).',
+            context: '🎒 Общие предметы (Both): book, pencil, pencil case'
+          },
+          {
+            topic: 'School Bags (Ex. 8)',
+            q: 'Has Jane got an atlas and a sharpener?',
+            options: ['Yes, she has.', "No, she hasn't.", 'Yes, they have.', "No, he hasn't."],
+            answer: 0,
+            hint: 'Да! В рюкзаке Джейн лежат rubber, pen, sharpener, atlas.',
+            context: '🎒 Jane: rubber, pen, sharpener, atlas | Both: book, pencil, pencil case | John: ruler, notebook, notepad'
+          }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Уровень 4: Green Goblin Boss!',
+        shortTitle: 'Goblin Boss Fight',
+        subtitle: 'Финальная битва на крыше! Закрепляем весь Module 2a',
+        badge: '🎃 FINAL BOSS',
+        skyTop: '#061a14',
+        skyBot: '#1b1038',
+        buildingColor: '#0f172a',
+        accent: '#22c55e',
+        worldWidth: 1120,
+        isBoss: true,
+        questions: [
+          {
+            topic: 'Boss Strike 1 • Countries',
+            q: 'Natasha says: "I\'m from Russia. I can speak Russian and English." What nationality is she?',
+            options: ['Russian', 'British', 'Australian', 'Canadian'],
+            answer: 0,
+            hint: 'Russia → Russian (стр. 36, Ex. 1b).',
+            context: '💥 Сбей щит Зелёного Гоблина точным ответом!'
+          },
+          {
+            topic: 'Boss Strike 2 • Word Formation',
+            q: 'Which nationality belongs to the "-ian" group? (Australia, Russia, Canada)',
+            options: ['British', 'Japanese', 'Australian', 'French'],
+            answer: 2,
+            hint: 'Australia → Australian (-ian), Canada → Canadian (-ian), Russia → Russian (-ian).',
+            context: '💥 Удар паутиной #2 по глайдеру Гоблина!'
+          },
+          {
+            topic: 'Boss Strike 3 • Amazing Spidey',
+            q: 'What does the bold word "quiet" mean in "Peter Parker is a quiet teenager"?',
+            options: ['тихий, спокойный', 'злой', 'быстрый', 'сильный'],
+            answer: 0,
+            hint: 'quiet = тихий, спокойный (стр. 37).',
+            context: '💥 Удар паутиной #3!'
+          },
+          {
+            topic: 'Boss Strike 4 • Grammar',
+            q: 'Choose the correct question: "_____ Spider-Man got special powers?"',
+            options: ['Have', 'Has', 'Are', 'Can'],
+            answer: 1,
+            hint: 'Spider-Man = he → Has Spider-Man got special powers? Yes, he has!',
+            context: '💥 Удар паутиной #4! Гоблин почти побеждён!'
+          },
+          {
+            topic: 'Boss Final Strike • Mixed',
+            q: 'Has John got a rubber (ластик) in his school bag?',
+            options: ['Yes, he has.', "No, he hasn't.", 'Yes, she has.', "No, they haven't."],
+            answer: 1,
+            hint: 'Ластик (rubber) есть у Джейн, а у Джона его нет → No, he hasn\'t!',
+            context: '⚡ ФИНАЛЬНЫЙ УДАР! Останови Зелёного Гоблина!'
+          }
+        ]
+      }
+    ];
+
+    const REF_CONTENT = {
+      countries: `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+            <h3 class="font-bold text-cyan-300 mb-2">Страны и национальности (стр. 36)</h3>
+            <table class="w-full text-xs">
+              <thead><tr class="text-slate-400 border-b border-slate-700"><th class="text-left py-1">Country</th><th class="text-left py-1">Nationality</th><th class="text-left py-1">Suffix</th></tr></thead>
+              <tbody class="divide-y divide-slate-700/60">
+                <tr><td class="py-1">Russia 🇷🇺</td><td class="font-semibold text-white">Russian</td><td class="text-amber-300">-ian</td></tr>
+                <tr><td class="py-1">the UK 🇬🇧</td><td class="font-semibold text-white">British</td><td class="text-amber-300">-ish</td></tr>
+                <tr><td class="py-1">the USA 🇺🇸</td><td class="font-semibold text-white">American</td><td class="text-amber-300">-an</td></tr>
+                <tr><td class="py-1">Canada 🇨🇦</td><td class="font-semibold text-white">Canadian</td><td class="text-amber-300">-ian</td></tr>
+                <tr><td class="py-1">Australia 🇦🇺</td><td class="font-semibold text-white">Australian</td><td class="text-amber-300">-ian</td></tr>
+                <tr><td class="py-1">New Zealand 🇳🇿</td><td class="font-semibold text-white">New Zealander</td><td class="text-amber-300">-er</td></tr>
+                <tr><td class="py-1">France 🇫🇷</td><td class="font-semibold text-white">French</td><td class="text-amber-300">other</td></tr>
+                <tr><td class="py-1">Japan 🇯🇵</td><td class="font-semibold text-white">Japanese</td><td class="text-amber-300">-ese</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+            <h3 class="font-bold text-yellow-300 mb-2">Персонажи с карты</h3>
+            <ul class="space-y-1.5 text-xs">
+              <li>🎸 <b>Avril Lavigne</b> — Canada (Canadian)</li>
+              <li>🦇 <b>Batman</b> — the USA (American)</li>
+              <li>⚔️ <b>Asterix</b> — France (French)</li>
+              <li>✨ <b>Emma Watson</b> — the UK (British)</li>
+              <li>🃏 <b>Yu-Gi-Oh</b> — Japan (Japanese)</li>
+            </ul>
+            <div class="mt-3 p-2 rounded-lg bg-slate-900/70 border border-slate-700 text-xs text-slate-300">
+              <i>"Hello! I'm Natasha. I'm from Russia. I can speak Russian and English, but I can't speak French."</i>
+            </div>
+          </div>
+        </div>
+      `,
+      spidey: `
+        <div class="bg-slate-800/80 p-3.5 rounded-xl border border-slate-700 leading-relaxed text-xs sm:text-sm">
+          <div class="font-comic text-xl text-red-400 mb-1">Amazing SPIDEY! <span class="text-xs font-sans text-slate-400">by Ann Smith ★★★★★</span></div>
+          <p>
+            Peter Parker is a <b class="text-yellow-300">quiet</b> teenager. He lives in a small house in New York City with his Aunt Mary.
+            Peter hasn't got many friends. His best friend, Mary Jane, lives <b class="text-yellow-300">next door</b>.
+            One day, a spider <b class="text-yellow-300">bites</b> Peter in a science lab. Now he's got special <b class="text-yellow-300">powers</b>!
+            He is <b class="text-yellow-300">strong</b> and <b class="text-yellow-300">fast</b> and he can <b class="text-yellow-300">climb</b> walls, just like a spider!
+            People love him, but his <b class="text-yellow-300">enemy</b>, the evil Green Goblin, is after him.
+            Can Spider-Man stop him? <b class="text-yellow-300">Watch</b> this brilliant film to find out!
+          </p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+          <div class="bg-slate-800 p-2 rounded-lg"><b>quiet</b> — тихий</div>
+          <div class="bg-slate-800 p-2 rounded-lg"><b>next door</b> — по соседству</div>
+          <div class="bg-slate-800 p-2 rounded-lg"><b>bites</b> — кусает</div>
+          <div class="bg-slate-800 p-2 rounded-lg"><b>powers</b> — суперсилы</div>
+          <div class="bg-slate-800 p-2 rounded-lg"><b>strong / fast</b> — сильный / быстрый</div>
+          <div class="bg-slate-800 p-2 rounded-lg"><b>climb / enemy</b> — лазать / враг</div>
+        </div>
+      `,
+      grammar: `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+            <h3 class="font-bold text-amber-300 mb-2">Глагол have got (иметь)</h3>
+            <p class="mb-1"><b>Утверждение (+):</b><br>I/you/we/they <b>have got</b> • he/she/it <b>has got</b></p>
+            <p class="mb-1"><b>Отрицание (-):</b><br>I/you/we/they <b>haven't got</b> • he/she/it <b>hasn't got</b></p>
+            <p class="mb-1"><b>Вопрос (?):</b><br><b>Have</b> I/you/we/they <b>got</b>...?<br><b>Has</b> he/she/it <b>got</b>...?</p>
+            <p><b>Краткие ответы:</b><br>Yes, I have. / No, I haven't.<br>Yes, he has. / No, he hasn't.</p>
+          </div>
+          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+            <h3 class="font-bold text-cyan-300 mb-2">Рюкзаки Джейн и Джона (Ex. 8)</h3>
+            <div class="space-y-1.5">
+              <div class="p-2 rounded bg-pink-950/50 border border-pink-700/50">
+                <b class="text-pink-300">Только у Jane:</b> rubber, pen, sharpener, atlas
+              </div>
+              <div class="p-2 rounded bg-purple-950/50 border border-purple-700/50">
+                <b class="text-purple-300">У обоих (Jane & John):</b> book, pencil, pencil case
+              </div>
+              <div class="p-2 rounded bg-sky-950/50 border border-sky-700/50">
+                <b class="text-sky-300">Только у John:</b> ruler, notebook, notepad
+              </div>
+            </div>
+          </div>
+        </div>
+      `
+    };
+
+    /* =========================================================================
+       3. GAME ENGINE STATE & LOGICAL DIMENSIONS (960 x 540 16:9)
+       ========================================================================= */
+    const LOGICAL_W = 960;
+    const LOGICAL_H = 540;
+    const GRAVITY = 0.56;
+
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const stageWrap = document.getElementById('stage-wrap');
+
+    const state = {
+      mode: 'menu', // 'menu' | 'playing' | 'quiz' | 'paused' | 'result'
+      levelIndex: 0,
+      completedLevels: new Set(),
+      score: 0,
+      hearts: 5,
+      maxHearts: 5,
+      correctCount: 0,
+      totalAnswered: 0,
+      cameraX: 0,
+      shakeTimer: 0,
+      time: 0,
+      rafId: null,
+      activeEncounter: null,
+      hintShown: false,
+      keys: { left: false, right: false, jump: false },
+      jumpPressedLast: false,
+      player: null,
+      platforms: [],
+      walls: [],
+      orbs: [],
+      drones: [],
+      webs: [],
+      particles: [],
+      popups: [],
+      bombs: [],
+      boss: null,
+      portal: null,
+      bgBuildings: []
+    };
+
+    /* =========================================================================
+       4. CANVAS RESIZE (crisp HiDPI + aspect-fit)
+       ========================================================================= */
+    let viewScale = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    function resizeCanvas() {
+      const rect = stageWrap.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const scaleX = rect.width / LOGICAL_W;
+      const scaleY = rect.height / LOGICAL_H;
+      viewScale = Math.min(scaleX, scaleY);
+      offsetX = (rect.width - LOGICAL_W * viewScale) / 2;
+      offsetY = (rect.height - LOGICAL_H * viewScale) / 2;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    /* =========================================================================
+       5. LEVEL BUILDER
+       ========================================================================= */
+    function buildBackground(worldW) {
+      const buildings = [];
+      for (let x = -100; x < worldW + 400; x += 95) {
+        const h = 140 + ((x * 37) % 210);
+        const w = 68 + ((x * 19) % 44);
+        const cols = Math.floor((w - 14) / 14);
+        const rows = Math.floor((h - 24) / 20);
+        const windows = [];
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            if (((x + r * 13 + c * 7) % 5) !== 0) {
+              windows.push({ cx: c * 14 + 9, cy: r * 20 + 12, lit: ((x + r * 3 + c * 11) % 3) !== 0 });
+            }
+          }
+        }
+        buildings.push({ x, w, h, windows });
+      }
+      return buildings;
+    }
+
+    function loadLevel(idx) {
+      const lvl = LEVELS[idx];
+      state.levelIndex = idx;
+      state.hearts = state.maxHearts;
+      state.cameraX = 0;
+      state.shakeTimer = 0;
+      state.webs = [];
+      state.particles = [];
+      state.popups = [];
+      state.bombs = [];
+      state.boss = null;
+      state.portal = null;
+      state.activeEncounter = null;
+      state.bgBuildings = buildBackground(lvl.worldWidth);
+
+      state.player = {
+        x: 90,
+        y: 360,
+        w: 34,
+        h: 46,
+        vx: 0,
+        vy: 0,
+        facing: 1,
+        onGround: false,
+        onWall: 0, // -1 left wall, 1 right wall
+        jumpsLeft: 2,
+        invuln: 0,
+        webCooldown: 0,
+        anim: 0
+      };
+
+      if (lvl.isBoss) {
+        // Boss arena (Oscorp Tower Roof)
+        state.platforms = [
+          { x: 0, y: 468, w: 1120, h: 90, style: 'roof' },
+          { x: 110, y: 365, w: 170, h: 18, style: 'ledge' },
+          { x: 470, y: 315, w: 180, h: 18, style: 'ledge' },
+          { x: 840, y: 365, w: 170, h: 18, style: 'ledge' }
+        ];
+        state.walls = [
+          { x: 0, y: 120, w: 28, h: 350 },
+          { x: 1092, y: 120, w: 28, h: 350 }
+        ];
+        state.orbs = [];
+        state.drones = [];
+        state.boss = {
+          x: 780,
+          y: 165,
+          w: 64,
+          h: 58,
+          vx: -2.6,
+          hp: lvl.questions.length,
+          maxHp: lvl.questions.length,
+          bombTimer: 110,
+          qIndex: 0,
+          hitFlash: 0,
+          vulnerable: true
+        };
+      } else {
+        // Side-scrolling NYC Rooftops
+        const qCount = lvl.questions.length;
+        state.platforms = [
+          { x: 0, y: 460, w: 420, h: 100, style: 'roof' },
+          { x: 470, y: 420, w: 320, h: 140, style: 'roof' },
+          { x: 260, y: 340, w: 140, h: 18, style: 'ledge' },
+          { x: 840, y: 455, w: 360, h: 105, style: 'roof' },
+          { x: 930, y: 330, w: 150, h: 18, style: 'ledge' },
+          { x: 1250, y: 410, w: 340, h: 150, style: 'roof' },
+          { x: 1350, y: 285, w: 150, h: 18, style: 'ledge' },
+          { x: 1640, y: 455, w: 360, h: 105, style: 'roof' },
+          { x: 1760, y: 335, w: 150, h: 18, style: 'ledge' },
+          { x: 2050, y: 430, w: 520, h: 130, style: 'roof' }
+        ];
+        // Climbable brick walls!
+        state.walls = [
+          { x: 470, y: 330, w: 26, h: 95 },
+          { x: 1250, y: 290, w: 26, h: 125 },
+          { x: 2050, y: 315, w: 26, h: 120 }
+        ];
+
+        // Collectibles (Spider Orbs)
+        state.orbs = [];
+        const orbSpots = [
+          [220, 420], [320, 300], [560, 380], [680, 380], [990, 290],
+          [1100, 415], [1410, 245], [1500, 370], [1820, 295], [1940, 415], [2200, 390]
+        ];
+        orbSpots.forEach(([ox, oy]) => {
+          state.orbs.push({ x: ox, y: oy, r: 10, collected: false, bob: Math.random() * 6 });
+        });
+
+        // Mission Drones / Targets (1 per question)
+        state.drones = [];
+        const droneX = [380, 740, 1120, 1490, 1870, 2240];
+        const droneY = [295, 345, 365, 240, 285, 355];
+        for (let i = 0; i < qCount; i++) {
+          state.drones.push({
+            id: i,
+            x: droneX[i % droneX.length],
+            baseY: droneY[i % droneY.length],
+            y: droneY[i % droneY.length],
+            r: 22,
+            defeated: false,
+            question: lvl.questions[i],
+            phase: i * 1.1,
+            icon: idx === 0 ? '📡' : idx === 1 ? '📰' : '🎒'
+          });
+        }
+
+        // Exit Portal at end of rooftop
+        state.portal = { x: 2420, y: 350, w: 54, h: 78, unlocked: false };
+      }
+
+      document.getElementById('hud-level-name').textContent = lvl.title;
+      document.getElementById('boss-hud').classList.toggle('hidden', !lvl.isBoss);
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const lvl = LEVELS[state.levelIndex];
+      document.getElementById('hud-score').textContent = String(state.score);
+      document.getElementById('hud-hearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, state.maxHearts - state.hearts));
+
+      if (lvl.isBoss && state.boss) {
+        const defeated = state.boss.maxHp - state.boss.hp;
+        const txt = `${defeated} / ${state.boss.maxHp}`;
+        document.getElementById('hud-progress').textContent = txt;
+        document.getElementById('hud-progress-mobile').textContent = txt;
+        document.getElementById('boss-hp-text').textContent = `${state.boss.hp} / ${state.boss.maxHp} HP`;
+        document.getElementById('boss-hp-bar').style.width = `${(state.boss.hp / state.boss.maxHp) * 100}%`;
+      } else {
+        const done = state.drones.filter(d => d.defeated).length;
+        const txt = `${done} / ${state.drones.length}`;
+        document.getElementById('hud-progress').textContent = txt;
+        document.getElementById('hud-progress-mobile').textContent = txt;
+      }
+    }
+
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 1.5 + Math.random() * 4.5;
+        state.particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.2,
+          life: 24 + Math.random() * 18,
+          maxLife: 42,
+          color,
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+
+    function spawnPopup(x, y, text, color = '#fde047') {
+      state.popups.push({ x, y, text, color, life: 45 });
+    }
+
+    let toastTimer = null;
+    function showToast(text) {
+      const el = document.getElementById('game-toast');
+      el.textContent = text;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 1300);
+    }
+
+    /* =========================================================================
+       6. WEB SHOOTING & ENCOUNTERS
+       ========================================================================= */
+    function shootWeb(targetWorldX = null, targetWorldY = null) {
+      if (state.mode !== 'playing' || !state.player) return;
+      const p = state.player;
+      if (p.webCooldown > 0) return;
+      p.webCooldown = 16;
+      Sound.play('web');
+
+      const sx = p.x + p.w / 2;
+      const sy = p.y + 18;
+      let vx = p.facing * 13;
+      let vy = -1.2;
+
+      // Auto-aim gently toward nearest active target in range, or clicked point
+      if (targetWorldX !== null && targetWorldY !== null) {
+        const dx = targetWorldX - sx;
+        const dy = targetWorldY - sy;
+        const dist = Math.hypot(dx, dy) || 1;
+        vx = (dx / dist) * 14;
+        vy = (dy / dist) * 14;
+        p.facing = dx >= 0 ? 1 : -1;
+      } else {
+        // Check boss or nearby drone
+        let best = null;
+        let bestDist = 360;
+        if (state.boss && state.boss.hp > 0) {
+          const bx = state.boss.x + state.boss.w / 2;
+          const by = state.boss.y + state.boss.h / 2;
+          const d = Math.hypot(bx - sx, by - sy);
+          if (d < 520) { best = { x: bx, y: by }; bestDist = d; }
+        }
+        state.drones.forEach(dr => {
+          if (dr.defeated) return;
+          const d = Math.hypot(dr.x - sx, dr.y - sy);
+          if (d < bestDist) { bestDist = d; best = { x: dr.x, y: dr.y }; }
+        });
+        if (best) {
+          const dx = best.x - sx;
+          const dy = best.y - sy;
+          const dist = Math.hypot(dx, dy) || 1;
+          vx = (dx / dist) * 14;
+          vy = (dy / dist) * 14;
+          p.facing = dx >= 0 ? 1 : -1;
+        }
+      }
+
+      state.webs.push({ x: sx, y: sy, ox: sx, oy: sy, vx, vy, life: 36 });
+      spawnPopup(sx, sy - 16, 'THWIP!', '#ffffff');
+    }
+
+    function openEncounter(questionObj, targetType, targetRef) {
+      state.mode = 'quiz';
+      state.keys.left = false;
+      state.keys.right = false;
+      state.keys.jump = false;
+      state.activeEncounter = { questionObj, targetType, targetRef, answered: false };
+      state.hintShown = false;
+
+      const lvl = LEVELS[state.levelIndex];
+      document.getElementById('quiz-badge').textContent = targetType === 'boss' ? '⚡ WEB-STRIKE BOSS!' : '🕸️ WEB-COMM MISSION';
+      document.getElementById('quiz-topic').textContent = questionObj.topic || lvl.badge;
+      document.getElementById('quiz-question').textContent = questionObj.q;
+
+      const ctxEl = document.getElementById('quiz-context');
+      if (questionObj.context) {
+        ctxEl.textContent = questionObj.context;
+        ctxEl.classList.remove('hidden');
+      } else {
+        ctxEl.classList.add('hidden');
+      }
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.add('hidden');
+      document.getElementById('quiz-btn-continue').classList.add('hidden');
+      document.getElementById('quiz-btn-hint').classList.remove('hidden');
+
+      const readingBox = document.getElementById('quiz-reading-box');
+      const readingToggleBtn = document.getElementById('quiz-btn-reading');
+      const isReadingQuestion = state.levelIndex === 1 || (questionObj.topic && questionObj.topic.includes('Amazing Spidey'));
+      readingBox.classList.add('hidden');
+      if (isReadingQuestion) {
+        readingToggleBtn.classList.remove('hidden');
+        readingToggleBtn.textContent = '📰 Показать текст';
+      } else {
+        readingToggleBtn.classList.add('hidden');
+      }
+
+      const optWrap = document.getElementById('quiz-options');
+      optWrap.innerHTML = '';
+      questionObj.options.forEach((optText, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'comic-btn bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm px-4 py-3 rounded-xl text-left flex items-center gap-2';
+        btn.innerHTML = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-slate-950 text-yellow-400 text-xs font-extrabold shrink-0">${String.fromCharCode(65 + i)}</span><span>${optText}</span>`;
+        btn.addEventListener('click', () => handleAnswer(i, btn));
+        optWrap.appendChild(btn);
+      });
+
+      document.getElementById('overlay-quiz').classList.remove('hidden');
+    }
+
+    function handleAnswer(chosenIdx, clickedBtn) {
+      const enc = state.activeEncounter;
+      if (!enc || enc.answered) return;
+      enc.answered = true;
+      state.totalAnswered++;
+
+      const q = enc.questionObj;
+      const isRight = chosenIdx === q.answer;
+      const optButtons = document.querySelectorAll('#quiz-options button');
+      optButtons.forEach((b, i) => {
+        b.disabled = true;
+        b.classList.remove('hover:bg-slate-700');
+        if (i === q.answer) {
+          b.classList.remove('bg-slate-800');
+          b.classList.add('bg-emerald-600', 'text-white');
+        } else if (i === chosenIdx && !isRight) {
+          b.classList.remove('bg-slate-800');
+          b.classList.add('bg-red-600', 'text-white');
+        } else {
+          b.classList.add('opacity-50');
+        }
+      });
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-500', 'text-emerald-200', 'bg-red-950/90', 'border-red-500', 'text-red-200');
+      if (isRight) {
+        state.correctCount++;
+        state.score += enc.targetType === 'boss' ? 250 : 150;
+        Sound.play(enc.targetType === 'boss' ? 'bossHit' : 'correct');
+        fb.classList.add('bg-emerald-950/90', 'border-emerald-500', 'text-emerald-200');
+        fb.innerHTML = `✅ <b>AMAZING!</b> ${q.hint}`;
+      } else {
+        state.hearts = Math.max(0, state.hearts - 1);
+        Sound.play('wrong');
+        fb.classList.add('bg-red-950/90', 'border-red-500', 'text-red-200');
+        fb.innerHTML = `💥 <b>Почти!</b> Правильный ответ: <b>${q.options[q.answer]}</b>. ${q.hint}`;
+      }
+
+      enc.wasRight = isRight;
+      document.getElementById('quiz-btn-hint').classList.add('hidden');
+      document.getElementById('quiz-btn-continue').classList.remove('hidden');
+      updateHUD();
+    }
+
+    function closeEncounter() {
+      const enc = state.activeEncounter;
+      document.getElementById('overlay-quiz').classList.add('hidden');
+      if (!enc) { state.mode = 'playing'; return; }
+
+      if (state.hearts <= 0) {
+        showResult(false);
+        return;
+      }
+
+      if (enc.wasRight) {
+        if (enc.targetType === 'drone' && enc.targetRef) {
+          enc.targetRef.defeated = true;
+          spawnParticles(enc.targetRef.x, enc.targetRef.y, '#38bdf8', 22);
+          spawnPopup(enc.targetRef.x, enc.targetRef.y - 20, '+150 POW!', '#fde047');
+          state.shakeTimer = 10;
+
+          // Check if all drones defeated -> unlock portal
+          const allDone = state.drones.every(d => d.defeated);
+          if (allDone && state.portal) {
+            state.portal.unlocked = true;
+            showToast('🌀 ПОРТАЛ ОТКРЫТ! Беги вправо!');
+          }
+        } else if (enc.targetType === 'boss' && state.boss) {
+          state.boss.hp = Math.max(0, state.boss.hp - 1);
+          state.boss.qIndex++;
+          state.boss.hitFlash = 24;
+          spawnParticles(state.boss.x + 32, state.boss.y + 30, '#22c55e', 28);
+          spawnPopup(state.boss.x + 32, state.boss.y - 10, 'SUPER WEB-STRIKE!', '#fde047');
+          state.shakeTimer = 16;
+          updateHUD();
+          if (state.boss.hp <= 0) {
+            state.completedLevels.add(state.levelIndex);
+            showResult(true);
+            return;
+          }
+        }
+      } else {
+        // Push player slightly back with invulnerability
+        if (state.player) {
+          state.player.invuln = 75;
+          state.player.vy = -6;
+          state.shakeTimer = 12;
+        }
+      }
+
+      state.activeEncounter = null;
+      state.mode = 'playing';
+      updateHUD();
+    }
+
+    function showResult(victory) {
+      state.mode = 'result';
+      const lvl = LEVELS[state.levelIndex];
+      const isFinal = state.levelIndex === LEVELS.length - 1;
+      const acc = state.totalAnswered > 0 ? Math.round((state.correctCount / state.totalAnswered) * 100) : 100;
+      const rank = acc >= 90 ? 'S' : acc >= 75 ? 'A' : acc >= 55 ? 'B' : 'C';
+
+      if (victory) {
+        Sound.play('win');
+        state.completedLevels.add(state.levelIndex);
+        document.getElementById('res-icon').textContent = isFinal ? '🏆' : '🕸️';
+        document.getElementById('res-title').textContent = isFinal ? 'NEW YORK SAVED!' : 'LEVEL COMPLETE!';
+        document.getElementById('res-subtitle').textContent = isFinal
+          ? 'Зелёный Гоблин побеждён! Ты отлично освоил Module 2a — страны, историю Спайди и have got!'
+          : `Миссия «${lvl.shortTitle}» выполнена! Готов к следующему району Нью-Йорка?`;
+        const nextBtn = document.getElementById('res-btn-next');
+        nextBtn.textContent = isFinal ? 'ИГРАТЬ СНОВА ↻' : 'СЛЕДУЮЩИЙ ▶';
+      } else {
+        Sound.play('hurt');
+        document.getElementById('res-icon').textContent = '💥';
+        document.getElementById('res-title').textContent = 'TRY AGAIN!';
+        document.getElementById('res-subtitle').textContent = 'Гоблин оказался хитрым! Загляни в Справочник 2a и попробуй уровень ещё раз.';
+        document.getElementById('res-btn-next').textContent = 'ПОВТОРИТЬ ↻';
+      }
+
+      document.getElementById('res-score').textContent = String(state.score);
+      document.getElementById('res-acc').textContent = `${acc}%`;
+      document.getElementById('res-rank').textContent = rank;
+      document.getElementById('overlay-result').classList.remove('hidden');
+      renderLevelCards();
+    }
+
+    /* =========================================================================
+       7. PHYSICS & GAMEPLAY UPDATE LOOP
+       ========================================================================= */
+    function rectOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function update() {
+      state.time++;
+      if (state.shakeTimer > 0) state.shakeTimer--;
+
+      if (state.mode !== 'playing' || !state.player) return;
+      const lvl = LEVELS[state.levelIndex];
+      const p = state.player;
+
+      // Horizontal movement
+      const speed = 5.4;
+      if (state.keys.left && !state.keys.right) {
+        p.vx = -speed;
+        p.facing = -1;
+      } else if (state.keys.right && !state.keys.left) {
+        p.vx = speed;
+        p.facing = 1;
+      } else {
+        p.vx *= 0.72;
+        if (Math.abs(p.vx) < 0.2) p.vx = 0;
+      }
+
+      // Jump & Wall-jump
+      const jumpJustPressed = state.keys.jump && !state.jumpPressedLast;
+      state.jumpPressedLast = state.keys.jump;
+
+      if (jumpJustPressed) {
+        if (p.onWall !== 0 && !p.onGround) {
+          // Wall jump!
+          p.vy = -12.4;
+          p.vx = -p.onWall * 6.8;
+          p.facing = -p.onWall;
+          p.jumpsLeft = 1;
+          Sound.play('jump');
+          spawnParticles(p.x + p.w / 2, p.y + p.h / 2, '#ffffff', 6);
+        } else if (p.jumpsLeft > 0) {
+          p.vy = p.jumpsLeft === 2 ? -12.6 : -11.2;
+          p.jumpsLeft--;
+          p.onGround = false;
+          Sound.play('jump');
+          spawnParticles(p.x + p.w / 2, p.y + p.h, '#e2e8f0', 5);
+        }
+      }
+
+      // Gravity (slower slide when clinging to a wall!)
+      p.vy += (p.onWall !== 0 && p.vy > 0) ? GRAVITY * 0.25 : GRAVITY;
+      if (p.vy > 14) p.vy = 14;
+
+      // Move X + wall collision
+      p.x += p.vx;
+      if (p.x < 10) p.x = 10;
+      if (p.x + p.w > lvl.worldWidth - 10) p.x = lvl.worldWidth - 10 - p.w;
+
+      p.onWall = 0;
+      for (const w of state.walls) {
+        if (rectOverlap(p, w)) {
+          if (p.vx > 0) { p.x = w.x - p.w; p.onWall = 1; }
+          else if (p.vx < 0) { p.x = w.x + w.w; p.onWall = -1; }
+          p.vx = 0;
+          // Spider-Man can climb up walls if holding jump or moving toward wall!
+          if (state.keys.jump) p.vy = -4.2;
+        }
+      }
+
+      // Move Y + platform collision
+      const prevBottom = p.y + p.h;
+      p.y += p.vy;
+      p.onGround = false;
+      for (const plat of state.platforms) {
+        if (p.x + p.w > plat.x + 4 && p.x < plat.x + plat.w - 4) {
+          if (p.vy >= 0 && prevBottom <= plat.y + 12 && p.y + p.h >= plat.y) {
+            p.y = plat.y - p.h;
+            p.vy = 0;
+            p.onGround = true;
+            p.jumpsLeft = 2;
+          }
+        }
+      }
+
+      // Pitfall rescue (web-zip back up!)
+      if (p.y > LOGICAL_H + 60) {
+        p.y = 260;
+        p.x = Math.max(80, p.x - 140);
+        p.vy = -8;
+        p.invuln = 60;
+        Sound.play('web');
+        showToast('🕸️ WEB-SAVE!');
+      }
+
+      if (p.invuln > 0) p.invuln--;
+      if (p.webCooldown > 0) p.webCooldown--;
+      if (Math.abs(p.vx) > 0.6 && p.onGround) p.anim += 0.28;
+
+      // Smooth camera follow
+      const targetCam = Math.max(0, Math.min(lvl.worldWidth - LOGICAL_W, p.x - LOGICAL_W * 0.36));
+      state.cameraX += (targetCam - state.cameraX) * 0.12;
+
+      // Collect Spider Orbs
+      for (const orb of state.orbs) {
+        if (orb.collected) continue;
+        orb.bob += 0.08;
+        const dist = Math.hypot((p.x + p.w / 2) - orb.x, (p.y + p.h / 2) - orb.y);
+        if (dist < orb.r + 22) {
+          orb.collected = true;
+          state.score += 50;
+          Sound.play('orb');
+          spawnParticles(orb.x, orb.y, '#facc15', 10);
+          spawnPopup(orb.x, orb.y - 12, '+50', '#facc15');
+          updateHUD();
+        }
+      }
+
+      // Drones hover & player contact
+      for (const dr of state.drones) {
+        if (dr.defeated) continue;
+        dr.phase += 0.05;
+        dr.y = dr.baseY + Math.sin(dr.phase) * 14;
+        const dist = Math.hypot((p.x + p.w / 2) - dr.x, (p.y + p.h / 2) - dr.y);
+        if (dist < dr.r + 22 && p.invuln === 0) {
+          openEncounter(dr.question, 'drone', dr);
+          return;
+        }
+      }
+
+      // Portal check
+      if (state.portal && state.portal.unlocked) {
+        if (rectOverlap(p, state.portal)) {
+          showResult(true);
+          return;
+        }
+      }
+
+      // Boss AI (Level 4)
+      if (state.boss && state.boss.hp > 0) {
+        const b = state.boss;
+        b.x += b.vx;
+        b.y = 145 + Math.sin(state.time * 0.05) * 38;
+        if (b.x < 120) b.vx = Math.abs(b.vx);
+        if (b.x > 930) b.vx = -Math.abs(b.vx);
+        if (b.hitFlash > 0) b.hitFlash--;
+
+        // Throw pumpkin bombs
+        b.bombTimer--;
+        if (b.bombTimer <= 0) {
+          b.bombTimer = Math.max(70, 125 - (b.maxHp - b.hp) * 10);
+          state.bombs.push({
+            x: b.x + b.w / 2,
+            y: b.y + b.h,
+            vx: (p.x - b.x) * 0.012,
+            vy: 1.5,
+            r: 13
+          });
+        }
+      }
+
+      // Update Pumpkin Bombs
+      for (let i = state.bombs.length - 1; i >= 0; i--) {
+        const bm = state.bombs[i];
+        bm.vy += 0.24;
+        bm.x += bm.vx;
+        bm.y += bm.vy;
+
+        // Hit player?
+        const dPlayer = Math.hypot((p.x + p.w / 2) - bm.x, (p.y + p.h / 2) - bm.y);
+        if (dPlayer < bm.r + 18 && p.invuln === 0) {
+          state.hearts = Math.max(0, state.hearts - 1);
+          p.invuln = 75;
+          p.vy = -7;
+          state.shakeTimer = 14;
+          Sound.play('hurt');
+          spawnParticles(bm.x, bm.y, '#f97316', 16);
+          spawnPopup(p.x, p.y - 16, 'OUCH!', '#ef4444');
+          state.bombs.splice(i, 1);
+          updateHUD();
+          if (state.hearts <= 0) { showResult(false); return; }
+          continue;
+        }
+        if (bm.y > 466) {
+          spawnParticles(bm.x, 464, '#f97316', 10);
+          state.bombs.splice(i, 1);
+        }
+      }
+
+      // Update Web Projectiles
+      for (let i = state.webs.length - 1; i >= 0; i--) {
+        const wb = state.webs[i];
+        wb.x += wb.vx;
+        wb.y += wb.vy;
+        wb.life--;
+
+        // Destroy pumpkin bombs with web!
+        let consumed = false;
+        for (let j = state.bombs.length - 1; j >= 0; j--) {
+          const bm = state.bombs[j];
+          if (Math.hypot(wb.x - bm.x, wb.y - bm.y) < bm.r + 14) {
+            spawnParticles(bm.x, bm.y, '#ffffff', 12);
+            spawnPopup(bm.x, bm.y - 10, 'BLOCKED! +25', '#38bdf8');
+            state.score += 25;
+            state.bombs.splice(j, 1);
+            consumed = true;
+            updateHUD();
+            break;
+          }
+        }
+        if (consumed) { state.webs.splice(i, 1); continue; }
+
+        // Hit drone -> trigger mission!
+        for (const dr of state.drones) {
+          if (dr.defeated) continue;
+          if (Math.hypot(wb.x - dr.x, wb.y - dr.y) < dr.r + 12) {
+            state.webs.splice(i, 1);
+            openEncounter(dr.question, 'drone', dr);
+            return;
+          }
+        }
+
+        // Hit boss -> trigger Web-Strike question!
+        if (state.boss && state.boss.hp > 0) {
+          const b = state.boss;
+          if (wb.x > b.x && wb.x < b.x + b.w && wb.y > b.y && wb.y < b.y + b.h) {
+            state.webs.splice(i, 1);
+            const q = lvl.questions[b.qIndex % lvl.questions.length];
+            openEncounter(q, 'boss', b);
+            return;
+          }
+        }
+
+        if (wb.life <= 0) state.webs.splice(i, 1);
+      }
+
+      // Update Particles & Popups
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.14; pt.life--;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+      for (let i = state.popups.length - 1; i >= 0; i--) {
+        const pp = state.popups[i];
+        pp.y -= 0.9; pp.life--;
+        if (pp.life <= 0) state.popups.splice(i, 1);
+      }
+    }
+
+    /* =========================================================================
+       8. RENDERER (Comic-Book NYC Rooftops, Animated Spidey & Green Goblin)
+       ========================================================================= */
+    function drawSpiderMan(p) {
+      ctx.save();
+      const cx = p.x + p.w / 2;
+      const cy = p.y + p.h / 2;
+      if (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 0) ctx.globalAlpha = 0.45;
+      ctx.translate(cx, cy);
+      ctx.scale(p.facing, 1);
+
+      const runSwing = p.onGround ? Math.sin(p.anim) * 7 : 6;
+
+      // Back leg (blue)
+      ctx.strokeStyle = '#1d4ed8';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2, 8);
+      ctx.lineTo(-6 - runSwing, 21);
+      ctx.stroke();
+
+      // Front leg (blue + red boot)
+      ctx.beginPath();
+      ctx.moveTo(2, 8);
+      ctx.lineTo(6 + runSwing, 21);
+      ctx.stroke();
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(4 + runSwing * 0.7, 15);
+      ctx.lineTo(6 + runSwing, 21);
+      ctx.stroke();
+
+      // Torso (red & blue suit)
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-10, -8, 20, 19, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Blue side panels on torso
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(-9, 0, 5, 10);
+      ctx.fillRect(4, 0, 5, 10);
+
+      // Tiny spider emblem on chest
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(1, -1, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Arm shooting web or swinging
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      if (p.webCooldown > 8) {
+        ctx.moveTo(4, -4);
+        ctx.lineTo(18, -6);
+      } else {
+        ctx.moveTo(2, -4);
+        ctx.lineTo(9 - runSwing * 0.5, 6);
+      }
+      ctx.stroke();
+
+      // Head (classic Spider-Man mask)
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(1, -16, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Expressive white eye lens
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(2, -19);
+      ctx.quadraticCurveTo(8, -21, 10, -16);
+      ctx.quadraticCurveTo(6, -13, 2, -15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawGreenGoblin(b) {
+      ctx.save();
+      ctx.translate(b.x + b.w / 2, b.y + b.h / 2);
+      if (b.hitFlash > 0 && Math.floor(b.hitFlash / 3) % 2 === 0) {
+        ctx.filter = 'brightness(2.2)';
+      }
+
+      // Goblin Glider
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-36, 20);
+      ctx.lineTo(-16, 12);
+      ctx.lineTo(16, 12);
+      ctx.lineTo(36, 20);
+      ctx.lineTo(12, 26);
+      ctx.lineTo(-12, 26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glider thruster glow
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(0, 26, 6 + Math.sin(state.time * 0.4) * 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Purple tunic / body
+      ctx.fillStyle = '#7e22ce';
+      ctx.beginPath();
+      ctx.roundRect(-12, -8, 24, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Green Goblin head
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(0, -16, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Purple pointed hat
+      ctx.fillStyle = '#9333ea';
+      ctx.beginPath();
+      ctx.moveTo(-12, -20);
+      ctx.lineTo(12, -20);
+      ctx.lineTo(-18, -36);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing yellow eyes
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(-4, -17, 2.8, 0, Math.PI * 2);
+      ctx.arc(4, -17, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Target reticle hint
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.arc(0, -4, 38 + Math.sin(state.time * 0.12) * 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.restore();
+    }
+
+    function render() {
+      const rect = stageWrap.getBoundingClientRect();
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(viewScale, viewScale);
+
+      // Clip to logical 16:9 frame
+      ctx.beginPath();
+      ctx.rect(0, 0, LOGICAL_W, LOGICAL_H);
+      ctx.clip();
+
+      const lvl = LEVELS[state.levelIndex];
+
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
+      sky.addColorStop(0, lvl.skyTop);
+      sky.addColorStop(1, lvl.skyBot);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      // Moon / Comic Sun
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.16)';
+      ctx.beginPath();
+      ctx.arc(780, 95, 56, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(780, 95, 34, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Camera + Shake
+      let shakeX = 0, shakeY = 0;
+      if (state.shakeTimer > 0) {
+        shakeX = (Math.random() - 0.5) * 8;
+        shakeY = (Math.random() - 0.5) * 8;
+      }
+
+      // Parallax NYC Skyline
+      ctx.save();
+      ctx.translate(-state.cameraX * 0.35, 0);
+      for (const b of state.bgBuildings) {
+        if (b.x + b.w < state.cameraX * 0.35 - 50 || b.x > state.cameraX * 0.35 + LOGICAL_W + 50) continue;
+        const by = LOGICAL_H - b.h;
+        ctx.fillStyle = lvl.buildingColor;
+        ctx.fillRect(b.x, by, b.w, b.h);
+        for (const win of b.windows) {
+          ctx.fillStyle = win.lit ? 'rgba(253, 224, 71, 0.38)' : 'rgba(15, 23, 42, 0.5)';
+          ctx.fillRect(b.x + win.cx, by + win.cy, 7, 10);
+        }
+      }
+      ctx.restore();
+
+      // World Layer
+      ctx.save();
+      ctx.translate(-state.cameraX + shakeX, shakeY);
+
+      // Platforms (Rooftops & Ledges)
+      for (const plat of state.platforms) {
+        if (plat.style === 'roof') {
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(plat.x, plat.y, plat.w, plat.h);
+          ctx.fillStyle = '#475569';
+          ctx.fillRect(plat.x, plat.y, plat.w, 10);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(plat.x, plat.y, plat.w, plat.h);
+        } else {
+          ctx.fillStyle = '#334155';
+          ctx.beginPath();
+          ctx.roundRect(plat.x, plat.y, plat.w, plat.h, 6);
+          ctx.fill();
+          ctx.fillStyle = lvl.accent;
+          ctx.fillRect(plat.x + 4, plat.y, plat.w - 8, 4);
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Climbable Brick Walls
+      for (const w of state.walls) {
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        for (let yy = w.y + 12; yy < w.y + w.h; yy += 14) {
+          ctx.beginPath();
+          ctx.moveTo(w.x, yy);
+          ctx.lineTo(w.x + w.w, yy);
+          ctx.stroke();
+        }
+      }
+
+      // Spider Orbs
+      for (const orb of state.orbs) {
+        if (orb.collected) continue;
+        const oy = orb.y + Math.sin(orb.bob) * 5;
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+        ctx.beginPath();
+        ctx.arc(orb.x, oy, orb.r + 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(orb.x, oy, orb.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Mission Drones
+      for (const dr of state.drones) {
+        if (dr.defeated) continue;
+        // Glow halo
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.beginPath();
+        ctx.arc(dr.x, dr.y, dr.r + 10 + Math.sin(dr.phase * 2) * 3, 0, Math.PI * 2);
+        ctx.fill();
+        // Drone body
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = lvl.accent;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(dr.x, dr.y, dr.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Icon
+        ctx.font = '20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(dr.icon, dr.x, dr.y + 1);
+        // Label
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('WEB ME!', dr.x, dr.y - dr.r - 9);
+      }
+
+      // Exit Portal
+      if (state.portal) {
+        const pt = state.portal;
+        ctx.save();
+        ctx.fillStyle = pt.unlocked ? 'rgba(34, 211, 238, 0.28)' : 'rgba(100, 116, 139, 0.22)';
+        ctx.strokeStyle = pt.unlocked ? '#22d3ee' : '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(pt.x, pt.y, pt.w, pt.h, 24);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = pt.unlocked ? '#67e8f9' : '#94a3b8';
+        ctx.fillText(pt.unlocked ? 'FINISH ▶' : 'LOCKED 🔒', pt.x + pt.w / 2, pt.y - 10);
+        ctx.restore();
+      }
+
+      // Boss
+      if (state.boss && state.boss.hp > 0) {
+        drawGreenGoblin(state.boss);
+      }
+
+      // Pumpkin Bombs
+      for (const bm of state.bombs) {
+        ctx.fillStyle = '#f97316';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bm.x, bm.y, bm.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(bm.x - 4, bm.y - 2, 2.5, 0, Math.PI * 2);
+        ctx.arc(bm.x + 4, bm.y - 2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Web Shots
+      for (const wb of state.webs) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(wb.ox, wb.oy);
+        ctx.lineTo(wb.x, wb.y);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(wb.x, wb.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Spider-Man
+      if (state.player) {
+        drawSpiderMan(state.player);
+      }
+
+      // Particles
+      for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // Comic Popups
+      for (const pp of state.popups) {
+        ctx.globalAlpha = Math.min(1, pp.life / 18);
+        ctx.font = '22px Bangers, Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#0f172a';
+        ctx.strokeText(pp.text, pp.x, pp.y);
+        ctx.fillStyle = pp.color;
+        ctx.fillText(pp.text, pp.x, pp.y);
+      }
+      ctx.globalAlpha = 1;
+
+      ctx.restore(); // end world transform
+      ctx.restore(); // end viewport transform
+    }
+
+    function gameLoop() {
+      update();
+      render();
+      state.rafId = requestAnimationFrame(gameLoop);
+    }
+
+    /* =========================================================================
+       9. UI & EVENT WIRING
+       ========================================================================= */
+    function renderLevelCards() {
+      const container = document.getElementById('level-cards');
+      container.innerHTML = '';
+      LEVELS.forEach((lvl, idx) => {
+        const done = state.completedLevels.has(idx);
+        const selected = state.levelIndex === idx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `comic-btn text-left p-3 rounded-xl transition ${selected ? 'bg-slate-800 ring-2 ring-yellow-400' : 'bg-slate-800/70 hover:bg-slate-800'}`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-extrabold uppercase tracking-wide text-cyan-300">${lvl.badge}</span>
+            ${done ? '<span class="text-xs font-extrabold text-emerald-400">✓ Пройден</span>' : `<span class="text-[11px] text-slate-400">Этап ${idx + 1}/4</span>`}
+          </div>
+          <div class="font-bold text-sm text-white">${lvl.title}</div>
+          <div class="text-xs text-slate-300 mt-0.5">${lvl.subtitle}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.levelIndex = idx;
+          renderLevelCards();
+          loadLevel(idx);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    const SPIDEY_TEXT_PLAIN = "Peter Parker is a quiet teenager. He lives in a small house in New York City with his Aunt Mary. Peter hasn't got many friends. His best friend, Mary Jane, lives next door. One day, a spider bites Peter in a science lab. Now he's got special powers! He is strong and fast and he can climb walls, just like a spider! People love him, but his enemy, the evil Green Goblin, is after him. Can Spider-Man stop him? Watch this brilliant film to find out!";
+
+    const WORD_GLOSSARY = {
+      'quiet': 'quiet [ˈkwaɪət] — тихий, спокойный',
+      'next door': 'next door [ˌnekst ˈdɔː] — по соседству, в соседнем доме',
+      'bites': 'bites [baɪts] — кусает (от глагола bite)',
+      'powers': 'powers [ˈpaʊəz] — силы, суперспособности',
+      'strong': 'strong [strɒŋ] — сильный',
+      'fast': 'fast [fɑːst] — быстрый',
+      'climb': 'climb [klaɪm] — лазать, карабкаться (climb walls — лазать по стенам)',
+      'enemy': 'enemy [ˈenəmi] — враг, противник',
+      'watch': 'watch [wɒtʃ] — смотреть (фильм, ТВ)'
+    };
+
+    function speakSpideyText() {
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(SPIDEY_TEXT_PLAIN);
+          u.lang = 'en-US';
+          u.rate = 0.92;
+          window.speechSynthesis.speak(u);
+          showToast('🔊 Читаю текст...');
+          return;
+        }
+      } catch (err) {}
+      showToast('🔇 Озвучка недоступна в этом браузере');
+    }
+
+    function startCurrentLevel() {
+      Sound.unlock();
+      loadLevel(state.levelIndex);
+      document.getElementById('overlay-menu').classList.add('hidden');
+      document.getElementById('overlay-result').classList.add('hidden');
+      document.getElementById('overlay-reading').classList.add('hidden');
+
+      if (state.levelIndex === 1) {
+        // Show Reading Briefing before starting Level 2 gameplay
+        state.mode = 'paused';
+        document.getElementById('overlay-reading').classList.remove('hidden');
+        return;
+      }
+
+      state.mode = 'playing';
+      showToast(LEVELS[state.levelIndex].isBoss ? '🎃 ПОБЕДИ ГОБЛИНА!' : '🕸️ ВПЕРЁД, СПАЙДИ!');
+    }
+
+    function openReference(tab = 'countries') {
+      if (state.mode === 'playing') state.mode = 'paused';
+      document.getElementById('overlay-ref').classList.remove('hidden');
+      switchRefTab(tab);
+    }
+
+    function switchRefTab(tab) {
+      document.getElementById('ref-body').innerHTML = REF_CONTENT[tab] || REF_CONTENT.countries;
+      document.querySelectorAll('.ref-tab').forEach(btn => {
+        const active = btn.dataset.reftab === tab;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-slate-700', !active);
+        btn.classList.toggle('text-slate-200', !active);
+      });
+    }
+
+    // Buttons
+    document.getElementById('menu-btn-play').addEventListener('click', startCurrentLevel);
+    document.getElementById('menu-btn-ref').addEventListener('click', () => openReference('countries'));
+    document.getElementById('btn-ref').addEventListener('click', () => {
+      const defaultTab = state.levelIndex === 1 ? 'spidey' : state.levelIndex === 2 ? 'grammar' : 'countries';
+      openReference(defaultTab);
+    });
+
+    // Reading Briefing & In-Quiz Reading Text handlers
+    document.getElementById('reading-btn-start').addEventListener('click', () => {
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (err) {}
+      document.getElementById('overlay-reading').classList.add('hidden');
+      state.mode = 'playing';
+      showToast('🕷️ ВПЕРЁД, СПАЙДИ!');
+    });
+    document.getElementById('reading-btn-listen').addEventListener('click', speakSpideyText);
+    document.getElementById('quiz-reading-listen').addEventListener('click', speakSpideyText);
+    document.querySelectorAll('.reading-word').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const w = btn.dataset.word;
+        const gloss = WORD_GLOSSARY[w] || w;
+        document.getElementById('reading-word-gloss').innerHTML = `✨ <b>${gloss}</b>`;
+      });
+    });
+    document.getElementById('quiz-btn-reading').addEventListener('click', () => {
+      const box = document.getElementById('quiz-reading-box');
+      const btn = document.getElementById('quiz-btn-reading');
+      const isHidden = box.classList.toggle('hidden');
+      btn.textContent = isHidden ? '📰 Показать текст' : '📰 Скрыть текст';
+    });
+    document.getElementById('ref-btn-close').addEventListener('click', () => {
+      document.getElementById('overlay-ref').classList.add('hidden');
+      if (state.mode === 'paused') state.mode = 'playing';
+    });
+    document.querySelectorAll('.ref-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchRefTab(btn.dataset.reftab));
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      Sound.muted = !Sound.muted;
+      e.currentTarget.textContent = Sound.muted ? '🔇' : '🔊';
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      if (state.mode === 'playing') {
+        state.mode = 'menu';
+        renderLevelCards();
+        document.getElementById('overlay-menu').classList.remove('hidden');
+      } else if (state.mode === 'menu') {
+        document.getElementById('overlay-menu').classList.add('hidden');
+        state.mode = 'playing';
+      }
+    });
+
+    document.getElementById('quiz-btn-hint').addEventListener('click', () => {
+      const enc = state.activeEncounter;
+      if (!enc || state.hintShown) return;
+      state.hintShown = true;
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden', 'bg-emerald-950/90', 'border-emerald-500', 'text-emerald-200', 'bg-red-950/90', 'border-red-500', 'text-red-200');
+      fb.classList.add('bg-slate-800', 'border-cyan-500', 'text-cyan-200');
+      fb.innerHTML = `💡 <b>Подсказка:</b> ${enc.questionObj.hint}`;
+    });
+
+    document.getElementById('quiz-btn-continue').addEventListener('click', closeEncounter);
+
+    document.getElementById('res-btn-menu').addEventListener('click', () => {
+      document.getElementById('overlay-result').classList.add('hidden');
+      state.mode = 'menu';
+      renderLevelCards();
+      document.getElementById('overlay-menu').classList.remove('hidden');
+    });
+
+    document.getElementById('res-btn-next').addEventListener('click', () => {
+      const won = state.hearts > 0;
+      if (won) {
+        if (state.levelIndex < LEVELS.length - 1) {
+          state.levelIndex++;
+        } else {
+          state.levelIndex = 0;
+          state.score = 0;
+          state.correctCount = 0;
+          state.totalAnswered = 0;
+        }
+      }
+      startCurrentLevel();
+    });
+
+    // Keyboard Controls
+    window.addEventListener('keydown', (e) => {
+      if (state.mode !== 'playing') return;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', ' '].includes(e.key)) e.preventDefault();
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') state.keys.jump = true;
+      if (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') shootWeb();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') state.keys.jump = false;
+    });
+
+    // Click / tap on canvas shoots web toward click point
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.mode !== 'playing') return;
+      Sound.unlock();
+      const rect = canvas.getBoundingClientRect();
+      const lx = (e.clientX - rect.left - offsetX) / viewScale;
+      const ly = (e.clientY - rect.top - offsetY) / viewScale;
+      shootWeb(lx + state.cameraX, ly);
+    });
+
+    // On-screen touch/mouse buttons
+    function bindHoldButton(el, onDown, onUp) {
+      const down = (e) => { e.preventDefault(); Sound.unlock(); el.classList.add('active'); onDown(); };
+      const up = (e) => { e.preventDefault(); el.classList.remove('active'); onUp(); };
+      el.addEventListener('pointerdown', down);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointerleave', up);
+      el.addEventListener('pointercancel', up);
+    }
+
+    bindHoldButton(document.getElementById('ctrl-left'), () => { state.keys.left = true; }, () => { state.keys.left = false; });
+    bindHoldButton(document.getElementById('ctrl-right'), () => { state.keys.right = true; }, () => { state.keys.right = false; });
+    bindHoldButton(document.getElementById('ctrl-jump'), () => { state.keys.jump = true; }, () => { state.keys.jump = false; });
+    bindHoldButton(document.getElementById('ctrl-web'), () => { shootWeb(); }, () => {});
+
+    window.addEventListener('resize', resizeCanvas);
+
+    window.onload = () => {
+      renderLevelCards();
+      loadLevel(0);
+      resizeCanvas();
+      if (state.rafId) cancelAnimationFrame(state.rafId);
+      state.rafId = requestAnimationFrame(gameLoop);
+    };
+  })();
+  </script>
+</body>
+</html>
